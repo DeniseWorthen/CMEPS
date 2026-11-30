@@ -42,7 +42,7 @@ contains
     use med_internalstate_mod , only : mapbilnr, mapconsf, mapconsd, mappatch, mappatch_uv3d
     use med_internalstate_mod , only : mapfcopy, mapnstod, mapnstod_consd, mapnstod_consf
     use med_internalstate_mod , only : mapconsf_aofrac, mapbilnr_nstod, mapconsf_uv3d
-    use med_internalstate_mod , only : coupling_mode, mapnames, samegrid_atmlnd, mapuv_consf_2nd
+    use med_internalstate_mod , only : logunit, maintask, coupling_mode, mapnames, samegrid_atmlnd, mapuv_consf_2nd
     use esmFlds               , only : med_fldList_type
     use esmFlds               , only : addfld_to => med_fldList_addfld_to
     use esmFlds               , only : addmrg_to => med_fldList_addmrg_to
@@ -91,13 +91,15 @@ contains
        maptype = mapconsf
     end if
     write(msgString,'(A,i6,A)') trim(subname)//': maptype is ',maptype,', '//mapnames(maptype)
-    call ESMF_LogWrite(trim(msgString), ESMF_LOGMSG_INFO)
+    if (maintask) write(logunit, '(a)') trim(msgString)
 
     ! determine which land model is present
     if (is_local%wrap%comp_present(complnd)) then
        call NUOPC_CompAttributeGet(gcomp, name="LND_model", value=cvalue, rc=rc)
        if (ChkErr(rc,__LINE__,u_FILE_u)) return
        lnd_name = trim(cvalue)
+       write(msgString,'(A)') trim(subname)//': LND_mode is '//trim(lnd_name)
+       if (maintask) write(logunit, '(a)') trim(msgString)
     end if
 
     ! uv cart3d mapping, default is true
@@ -109,6 +111,9 @@ contains
           mapuv_with_cart3d = .false.
        end if
     end if
+    write(msgString,'(A)') trim(subname)//': mapuv_with_cart3d = '//trim(merge('True ', 'False', mapuv_with_cart3d))
+    if (maintask) write(logunit, '(a)') trim(msgString)
+
     ! set flag for consf_uv3d map method, default is 1st order conservative
     mapuv_consf_2nd = .false.
     call NUOPC_CompAttributeGet(gcomp, name='mapuv_consf_2nd', value=cvalue, isPresent=isPresent, isSet=isSet, rc=rc)
@@ -118,6 +123,8 @@ contains
           mapuv_consf_2nd = .true.
        end if
     end if
+    write(msgString,'(A)') trim(subname)//': mapuv_consf_2nd = '//trim(merge('True ', 'False', mapuv_consf_2nd))
+    if (maintask) write(logunit, '(a)') trim(msgString)
 
     ! to ocn/ice
     a2oi_bilnr = get_mapfile(gcomp, 'map_a2oi_bilnr', rc)
