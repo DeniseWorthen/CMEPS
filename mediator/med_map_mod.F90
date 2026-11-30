@@ -350,11 +350,11 @@ contains
     use ESMF                  , only : ESMF_RouteHandle, ESMF_RouteHandlePrint, ESMF_Field, ESMF_MAXSTR
     use ESMF                  , only : ESMF_PoleMethod_Flag, ESMF_POLEMETHOD_ALLAVG, ESMF_POLEMETHOD_NONE
     use ESMF                  , only : ESMF_FieldSMMStore, ESMF_FieldRedistStore, ESMF_FieldRegridStore
-    use ESMF                  , only : ESMF_RouteHandleIsCreated, ESMF_RouteHandleCreate
+    use ESMF                  , only : ESMF_RouteHandleIsCreated, ESMF_RouteHandleCreate, ESMF_RegridMethod_flag
     use ESMF                  , only : ESMF_REGRIDMETHOD_BILINEAR, ESMF_REGRIDMETHOD_PATCH
     use ESMF                  , only : ESMF_REGRIDMETHOD_CONSERVE, ESMF_NORMTYPE_DSTAREA, ESMF_NORMTYPE_FRACAREA
     use ESMF                  , only : ESMF_UNMAPPEDACTION_IGNORE, ESMF_REGRIDMETHOD_NEAREST_STOD
-    use ESMF                  , only : ESMF_EXTRAPMETHOD_NEAREST_STOD
+    use ESMF                  , only : ESMF_EXTRAPMETHOD_NEAREST_STOD, ESMF_REGRIDMETHOD_CONSERVE_2ND
     use ESMF                  , only : ESMF_Mesh, ESMF_MeshLoc, ESMF_MESHLOC_ELEMENT, ESMF_TYPEKIND_I4
     use ESMF                  , only : ESMF_MeshGet, ESMF_DistGridGet, ESMF_DistGrid, ESMF_TYPEKIND_R8
     use ESMF                  , only : ESMF_FieldGet, ESMF_FieldCreate, ESMF_FieldDestroy
@@ -363,7 +363,7 @@ contains
     use med_internalstate_mod , only : mapnstod, mapnstod_consd, mapnstod_consf, mapnstod_consd
     use med_internalstate_mod , only : mapfillv_bilnr, mapbilnr_nstod, mapconsf_aofrac, mapconsf_uv3d
     use med_internalstate_mod , only : compocn, compwav, complnd, compname, compatm
-    use med_internalstate_mod , only : coupling_mode
+    use med_internalstate_mod , only : coupling_mode, mapuv_consf_2nd
     use med_internalstate_mod , only : defaultMasks
     use med_constants_mod     , only : ispval_mask => med_constants_ispval_mask
 
@@ -379,20 +379,21 @@ contains
     integer                    , intent(out)   :: rc
 
     ! local variables
-    type(ESMF_Mesh)            :: mesh_dst
-    type(ESMF_Field)           :: lfield
-    character(len=CS)          :: string
-    character(len=CS)          :: mapname
-    character(len=CS)          :: dstatname
-    integer                    :: srcMaskValue
-    integer                    :: dstMaskValue
-    real(R8), pointer          :: r8ptr(:)
-    integer(I4), pointer       :: i4ptr(:)
-    character(len=ESMF_MAXSTR) :: lmapfile
-    logical                    :: rhprint = .false.
-    integer                    :: srcTermProcessing_Value = 0
-    type(ESMF_PoleMethod_Flag) :: polemethod
-    character(len=*), parameter :: subname=' (module_med_map: med_map_routehandles_initfrom_field) '
+    type(ESMF_Mesh)              :: mesh_dst
+    type(ESMF_Field)             :: lfield
+    character(len=CS)            :: string
+    character(len=CS)            :: mapname
+    character(len=CS)            :: dstatname
+    integer                      :: srcMaskValue
+    integer                      :: dstMaskValue
+    real(R8), pointer            :: r8ptr(:)
+    integer(I4), pointer         :: i4ptr(:)
+    character(len=ESMF_MAXSTR)   :: lmapfile
+    logical                      :: rhprint = .false.
+    integer                      :: srcTermProcessing_Value = 0
+    type(ESMF_PoleMethod_Flag)   :: polemethod
+    type(ESMF_RegridMethod_Flag) :: uv3dconsf_method
+    character(len=*), parameter  :: subname=' (module_med_map: med_map_routehandles_initfrom_field) '
     !---------------------------------------------
 
     lmapfile = 'unset'
@@ -448,6 +449,11 @@ contains
     end if
     if (trim(coupling_mode) == 'hafs') then
        polemethod = ESMF_POLEMETHOD_NONE
+    endif
+    if (mapuv_consf_2nd) then
+       uv3dconsf_method = ESMF_REGRIDMETHOD_CONSERVE_2ND
+    else
+       uv3dconsf_method = ESMF_REGRIDMETHOD_CONSERVE
     endif
 
     ! Create route handle
@@ -559,7 +565,7 @@ contains
        call ESMF_FieldRegridStore(fldsrc, flddst, routehandle=routehandles(mapconsf_uv3d), &
             srcMaskValues=(/srcMaskValue/),            &
             dstMaskValues=(/dstMaskValue/),            &
-            regridmethod=ESMF_REGRIDMETHOD_CONSERVE,   &
+            regridmethod=uv3dconsf_method,             &
             normType=ESMF_NORMTYPE_FRACAREA,           &
             srcTermProcessing=srcTermProcessing_Value, &
             ignoreDegenerate=.true.,                   &

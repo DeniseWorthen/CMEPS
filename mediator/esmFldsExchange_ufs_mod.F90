@@ -42,7 +42,7 @@ contains
     use med_internalstate_mod , only : mapbilnr, mapconsf, mapconsd, mappatch, mappatch_uv3d
     use med_internalstate_mod , only : mapfcopy, mapnstod, mapnstod_consd, mapnstod_consf
     use med_internalstate_mod , only : mapconsf_aofrac, mapbilnr_nstod, mapconsf_uv3d
-    use med_internalstate_mod , only : coupling_mode, mapnames, samegrid_atmlnd
+    use med_internalstate_mod , only : coupling_mode, mapnames, samegrid_atmlnd, mapuv_consf_2nd
     use esmFlds               , only : med_fldList_type
     use esmFlds               , only : addfld_to => med_fldList_addfld_to
     use esmFlds               , only : addmrg_to => med_fldList_addmrg_to
@@ -107,6 +107,15 @@ contains
     if (isPresent .and. isSet) then
        if (trim(cvalue) == 'false') then
           mapuv_with_cart3d = .false.
+       end if
+    end if
+    ! set flag for consf_uv3d map method, default is 1st order conservative
+    mapuv_consf_2nd = .false.
+    call NUOPC_CompAttributeGet(gcomp, name='mapuv_consf_2nd', value=cvalue, isPresent=isPresent, isSet=isSet, rc=rc)
+    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (isPresent .and. isSet) then
+       if (trim(cvalue) == 'true') then
+          mapuv_consf_2nd = .true.
        end if
     end if
 

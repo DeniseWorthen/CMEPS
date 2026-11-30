@@ -109,6 +109,7 @@ module med_internalstate_mod
   end type packed_data_type
 
   logical, public :: write_dststatus = .false.
+  logical, public :: mapuv_consf_2nd = .false.
 
   ! Mesh info
   type, public ::  mesh_info_type
