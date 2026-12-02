@@ -98,7 +98,7 @@ contains
        call NUOPC_CompAttributeGet(gcomp, name="LND_model", value=cvalue, rc=rc)
        if (ChkErr(rc,__LINE__,u_FILE_u)) return
        lnd_name = trim(cvalue)
-       write(msgString,'(A)') trim(subname)//': LND_mode is '//trim(lnd_name)
+       write(msgString,'(A)') trim(subname)//': LND_model is '//trim(lnd_name)
        if (maintask) write(logunit, '(a)') trim(msgString)
     end if
 
